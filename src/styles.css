@@ -1,0 +1,38 @@
+:root {
+  --bg: #fdf6f0; --card: #fff; --ink: #2b2230; --muted: #7a6f80;
+  --accent: #d6336c; --accent2: #7048e8; --line: #eadfe6; --ok: #2f9e44;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.app { max-width: 560px; margin: 0 auto; padding: 16px 16px 48px; }
+header { padding: 8px 0 12px; }
+.logo { font-weight: 800; font-size: 1.25rem; color: var(--ink); text-decoration: none; }
+h2 { margin: 18px 0 10px; } h3 { margin: 0 0 6px; }
+.muted { color: var(--muted); } .center { text-align: center; } .error { color: #c92a2a; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin: 14px 0; }
+label { display: block; font-size: .85rem; color: var(--muted); margin: 12px 0 6px; }
+input { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 1rem; margin-bottom: 8px; background: #fff; }
+.inline { display: flex; gap: 8px; align-items: center; } .inline input { margin-bottom: 8px; }
+.btn { display: inline-block; padding: 11px 16px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-size: 1rem; cursor: pointer; color: var(--ink); text-decoration: none; text-align: center; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: 0; font-weight: 700; }
+.btn.ghost { background: transparent; } .btn.small { padding: 4px 9px; }
+.btn.block { display: block; width: 100%; margin: 14px 0; }
+.list { list-style: none; padding: 0; margin: 8px 0; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 4px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.btn-row { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); font-size: 1rem; cursor: pointer; text-align: left; }
+.btn-row:disabled { opacity: .45; cursor: not-allowed; }
+.tag { font-size: .75rem; padding: 3px 9px; border-radius: 99px; background: #f1ecf3; color: var(--muted); }
+.tag.ok { background: #e6f6ea; color: var(--ok); }
+code { background: #f1ecf3; padding: 1px 6px; border-radius: 6px; }
+
+/* Tarjeta que se voltea */
+.flip { perspective: 1000px; width: 100%; max-width: 360px; height: 210px; margin: 14px auto; background: none; border: 0; padding: 0; cursor: pointer; display: block; }
+.flip-inner { position: relative; display: block; width: 100%; height: 100%; transition: transform .7s; transform-style: preserve-3d; }
+.flip.is-flipped .flip-inner { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; color: #fff; box-shadow: 0 12px 30px rgba(112, 72, 232, .35); }
+.front { background: linear-gradient(135deg, var(--accent), var(--accent2)); font-weight: 800; letter-spacing: .04em; }
+.front .gift { font-size: 3rem; }
+.back { background: linear-gradient(135deg, #1c1033, #3b2a6d); transform: rotateY(180deg); }
+.back strong { font-size: 2rem; word-break: break-word; text-align: center; }
+.face small { opacity: .8; font-weight: 400; letter-spacing: 0; }
