@@ -107,14 +107,16 @@ begin
   if not found then raise exception 'Ese nombre ya fue elegido por otra persona'; end if;
 end $$;
 
--- Solo el creador y antes del sorteo.
+-- Solo el creador. Si ya había sorteo, cambiar la lista lo borra (hay que volver a sortear).
 create or replace function public.add_participant(p_game uuid, p_name text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
-  if not exists (select 1 from games where id = p_game and creator_id = auth.uid() and not drawn) then
+  if not exists (select 1 from games where id = p_game and creator_id = auth.uid()) then
     raise exception 'No permitido';
   end if;
   insert into participants (game_id, name) values (p_game, trim(p_name));
+  delete from assignments where game_id = p_game;
+  update games set drawn = false where id = p_game;
 end $$;
 
 create or replace function public.remove_participant(p_participant uuid)
@@ -122,14 +124,16 @@ returns void language plpgsql security definer set search_path = public as $$
 declare v_game uuid;
 begin
   select game_id into v_game from participants where id = p_participant;
-  if not exists (select 1 from games where id = v_game and creator_id = auth.uid() and not drawn) then
+  if not exists (select 1 from games where id = v_game and creator_id = auth.uid()) then
     raise exception 'No permitido';
   end if;
   delete from participants where id = p_participant;
+  delete from assignments where game_id = v_game;
+  update games set drawn = false where id = v_game;
 end $$;
 
 -- Sorteo: un solo ciclo aleatorio (A→B→C→…→A). Nadie se toca a sí mismo y
--- nadie se repite como receptor. Solo el creador, una única vez.
+-- nadie se repite como receptor. Solo el creador. Se puede rehacer: borra el sorteo anterior.
 create or replace function public.draw_game(p_game uuid)
 returns void language plpgsql security definer set search_path = public as $$
 declare
@@ -137,12 +141,13 @@ declare
   v_n int;
   i int;
 begin
-  if not exists (select 1 from games where id = p_game and creator_id = auth.uid() and not drawn) then
-    raise exception 'No permitido o el sorteo ya se hizo';
+  if not exists (select 1 from games where id = p_game and creator_id = auth.uid()) then
+    raise exception 'No permitido';
   end if;
   select array_agg(id order by random()) into v_ids from participants where game_id = p_game;
   v_n := coalesce(array_length(v_ids, 1), 0);
   if v_n < 2 then raise exception 'Se necesitan al menos 2 participantes'; end if;
+  delete from assignments where game_id = p_game;
   for i in 1..v_n loop
     insert into assignments (game_id, giver_id, receiver_id)
     values (p_game, v_ids[i], v_ids[(i % v_n) + 1]);

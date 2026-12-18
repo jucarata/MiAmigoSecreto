@@ -115,7 +115,7 @@ export default function Game({ id, user }) {
   }
 
   async function draw() {
-    const done = await run(() => supabase.rpc('draw_game', { p_game: id }), '¡Sorteo hecho!')
+    const done = await run(() => supabase.rpc('draw_game', { p_game: id }), game.drawn ? '¡Sorteo rehecho!' : '¡Sorteo hecho!')
     setConfirmDraw(false)
     if (done) confetti({ particleCount: 140, spread: 90, origin: { y: 0.6 } })
   }
@@ -157,7 +157,7 @@ export default function Game({ id, user }) {
               <Avatar name={p.name} size={34} />
               <span className="grow">{p.name}{p.user_id === user.id ? ' (tú)' : ''}</span>
               <span className={`tag ${p.user_id ? 'ok' : ''}`}>{p.user_id ? <><Check size={12} /> Unido</> : 'Sin unirse'}</span>
-              {isCreator && !game.drawn && (
+              {isCreator && (
                 <button className="icon-btn" disabled={busy || people.length <= 2} aria-label={`Quitar a ${p.name}`}
                   onClick={() => run(() => supabase.rpc('remove_participant', { p_participant: p.id }))}>
                   <X size={16} />
@@ -166,7 +166,10 @@ export default function Game({ id, user }) {
             </li>
           ))}
         </ul>
-        {isCreator && !game.drawn && (
+        {isCreator && game.drawn && (
+          <p className="muted">Si agregas o quitas a alguien, el sorteo se borra y tendrás que volver a hacerlo.</p>
+        )}
+        {isCreator && (
           <form className="inline" onSubmit={async (e) => {
             e.preventDefault()
             if (!newName.trim()) return
@@ -178,19 +181,23 @@ export default function Game({ id, user }) {
         )}
       </div>
 
-      {isCreator && !game.drawn && (
+      {isCreator && (
         confirmDraw ? (
           <div className="card">
-            <h3><Dices size={18} /> ¿Hacer el sorteo ahora?</h3>
-            <p className="muted">No se podrá repetir ni cambiar la lista de participantes después.</p>
+            <h3><Dices size={18} /> {game.drawn ? '¿Rehacer el sorteo?' : '¿Hacer el sorteo ahora?'}</h3>
+            <p className="muted">
+              {game.drawn
+                ? 'Se borrará el sorteo anterior y todos recibirán un nuevo amigo secreto.'
+                : 'Se asignará un amigo secreto a todos los participantes de la lista.'}
+            </p>
             <div className="actions-right">
               <button className="btn" disabled={busy} onClick={() => setConfirmDraw(false)}>Cancelar</button>
-              <button className="btn primary" disabled={busy} onClick={draw}>Sortear</button>
+              <button className="btn primary" disabled={busy} onClick={draw}>{game.drawn ? 'Rehacer' : 'Sortear'}</button>
             </div>
           </div>
         ) : (
-          <button className="btn primary block" disabled={busy || people.length < 2} onClick={() => setConfirmDraw(true)}>
-            <Dices size={20} /> Sortear amigos secretos
+          <button className={`btn block ${game.drawn ? '' : 'primary'}`} disabled={busy || people.length < 2} onClick={() => setConfirmDraw(true)}>
+            {game.drawn ? <><RefreshCw size={18} /> Rehacer sorteo</> : <><Dices size={20} /> Sortear amigos secretos</>}
           </button>
         )
       )}
