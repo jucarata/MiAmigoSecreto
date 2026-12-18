@@ -77,8 +77,17 @@ input:focus { outline: none; border-color: var(--accent2); box-shadow: 0 0 0 4px
 .back { background: linear-gradient(135deg, #7048e8, #3b2a8f); transform: rotateY(180deg); }
 .back strong { font-size: 2.1rem; word-break: break-word; text-align: center; line-height: 1.1; }
 
-/* Diálogo */
-.overlay { position: fixed; inset: 0; background: rgba(43, 34, 48, .45); backdrop-filter: blur(3px); display: grid; place-items: center; padding: 20px; z-index: 50; }
-.dialog { background: #fff; border-radius: 22px; padding: 22px; width: 100%; max-width: 380px; box-shadow: 0 24px 60px rgba(0, 0, 0, .25); }
-.dialog h3 { font-size: 1.2rem; } .dialog p { margin: 4px 0 18px; }
-.dialog-actions { display: flex; gap: 10px; justify-content: flex-end; }
+/* Selección y confirmación sin modales */
+.pick.selected { border-color: var(--accent2); box-shadow: 0 0 0 3px rgba(112, 72, 232, .15), var(--shadow); background: #faf7ff; }
+.sel-check { color: var(--accent2); }
+.confirm-bar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0 6px; margin-top: 12px; background: linear-gradient(to top, var(--bg) 70%, transparent); font-size: .85rem; }
+.actions-right { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+
+/* Listas con scroll (mobile first) */
+.scroll { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; padding: 4px; margin: 4px -4px; }
+.scroll-claim { max-height: calc(100dvh - 300px); min-height: 180px; }
+.scroll-people { max-height: min(48dvh, 340px); }
+@media (max-width: 480px) {
+  .app { padding: 12px 14px 40px; }
+  .btn, .pick { min-height: 46px; }
+}

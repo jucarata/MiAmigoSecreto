@@ -4,12 +4,10 @@ import { toast } from 'sonner'
 import confetti from 'canvas-confetti'
 import { Copy, Check, Dices, Plus, X, Link2, Users, Clock, RefreshCw, UserCheck, UserRound, Loader2, SearchX, ArrowLeft } from 'lucide-react'
 import { supabase } from '../supabase.js'
-import { useConfirm } from '../components/Confirm.jsx'
 import FlipCard from '../components/FlipCard.jsx'
 import Avatar from '../components/Avatar.jsx'
 
 export default function Game({ id, user }) {
-  const confirm = useConfirm()
   const [game, setGame] = useState(null)
   const [people, setPeople] = useState([])
   const [secret, setSecret] = useState(null)
@@ -17,6 +15,8 @@ export default function Game({ id, user }) {
   const [busy, setBusy] = useState(false)
   const [newName, setNewName] = useState('')
   const [copied, setCopied] = useState(false)
+  const [selected, setSelected] = useState(null)
+  const [confirmDraw, setConfirmDraw] = useState(false)
 
   const load = useCallback(async () => {
     const { data: g } = await supabase.from('games').select('*').eq('id', id).maybeSingle()
@@ -77,28 +77,31 @@ export default function Game({ id, user }) {
           <h2 className="flush">{game.name}</h2>
           <p className="muted">¿Quién eres?</p>
         </div>
-        <ul className="list">
+        <ul className="list scroll scroll-claim">
           {people.map((p, i) => (
             <motion.li key={p.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
               <button
-                className="card pick"
+                className={`card pick ${selected === p.id ? 'selected' : ''}`}
                 disabled={busy || Boolean(p.user_id)}
-                onClick={async () => {
-                  const ok = await confirm({
-                    title: `¿Eres ${p.name}?`,
-                    text: 'Una vez confirmado no podrás cambiarlo.',
-                    okLabel: 'Sí, soy yo',
-                  })
-                  if (ok) run(() => supabase.rpc('claim_participant', { p_participant: p.id }))
-                }}
+                onClick={() => setSelected(p.id)}
               >
                 <Avatar name={p.name} />
                 <span className="grow left">{p.name}</span>
-                {p.user_id ? <span className="tag">Ya elegido</span> : <UserCheck size={18} className="muted" />}
+                {p.user_id ? <span className="tag">Ya elegido</span> : selected === p.id ? <Check size={20} className="sel-check" /> : <UserCheck size={18} className="muted" />}
               </button>
             </motion.li>
           ))}
         </ul>
+        <div className="confirm-bar">
+          <span className="muted">Una vez confirmado no podrás cambiarlo.</span>
+          <button
+            className="btn primary"
+            disabled={!selected || busy}
+            onClick={() => run(() => supabase.rpc('claim_participant', { p_participant: selected }))}
+          >
+            Confirmar
+          </button>
+        </div>
       </>
     )
   }
@@ -112,13 +115,8 @@ export default function Game({ id, user }) {
   }
 
   async function draw() {
-    const ok = await confirm({
-      title: '¿Hacer el sorteo ahora?',
-      text: 'No se podrá repetir ni cambiar la lista de participantes después.',
-      okLabel: 'Sortear',
-    })
-    if (!ok) return
     const done = await run(() => supabase.rpc('draw_game', { p_game: id }), '¡Sorteo hecho!')
+    setConfirmDraw(false)
     if (done) confetti({ particleCount: 140, spread: 90, origin: { y: 0.6 } })
   }
 
@@ -153,7 +151,7 @@ export default function Game({ id, user }) {
 
       <div className="card">
         <h3><Users size={18} /> Participantes <span className="count">{people.length}</span></h3>
-        <ul className="list">
+        <ul className="list scroll scroll-people">
           {people.map((p) => (
             <li key={p.id} className="person">
               <Avatar name={p.name} size={34} />
@@ -181,9 +179,20 @@ export default function Game({ id, user }) {
       </div>
 
       {isCreator && !game.drawn && (
-        <button className="btn primary block" disabled={busy || people.length < 2} onClick={draw}>
-          <Dices size={20} /> Sortear amigos secretos
-        </button>
+        confirmDraw ? (
+          <div className="card">
+            <h3><Dices size={18} /> ¿Hacer el sorteo ahora?</h3>
+            <p className="muted">No se podrá repetir ni cambiar la lista de participantes después.</p>
+            <div className="actions-right">
+              <button className="btn" disabled={busy} onClick={() => setConfirmDraw(false)}>Cancelar</button>
+              <button className="btn primary" disabled={busy} onClick={draw}>Sortear</button>
+            </div>
+          </div>
+        ) : (
+          <button className="btn primary block" disabled={busy || people.length < 2} onClick={() => setConfirmDraw(true)}>
+            <Dices size={20} /> Sortear amigos secretos
+          </button>
+        )
       )}
     </>
   )

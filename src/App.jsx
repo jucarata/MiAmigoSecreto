@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Toaster } from 'sonner'
 import { Gift, TriangleAlert, Loader2 } from 'lucide-react'
 import { configured, ensureSession } from './supabase.js'
-import { ConfirmProvider } from './components/Confirm.jsx'
 import Home from './pages/Home.jsx'
 import NewGame from './pages/NewGame.jsx'
 import Game from './pages/Game.jsx'
@@ -46,17 +45,17 @@ export default function App() {
   else body = <Game key={route.id} id={route.id} user={user} />
 
   return (
-    <ConfirmProvider>
+    <>
       <div className="app">
         <header>
           <a href="#/" className="logo">
-            <span className="logo-mark"><Gift size={20} /></span> Amigo Secreto
+            <span className="logo-mark"><Gift size={20} /></span> Mi Amigo Secreto
           </a>
         </header>
         <main>{body}</main>
       </div>
       <Toaster position="top-center" richColors closeButton />
-    </ConfirmProvider>
+    </>
   )
 }
 
