@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Toaster } from 'sonner'
+import { Gift, TriangleAlert, Loader2 } from 'lucide-react'
 import { configured, ensureSession } from './supabase.js'
+import { ConfirmProvider } from './components/Confirm.jsx'
 import Home from './pages/Home.jsx'
 import NewGame from './pages/NewGame.jsx'
 import Game from './pages/Game.jsx'
@@ -18,7 +21,10 @@ export default function App() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    const onHash = () => setRoute(parseHash())
+    const onHash = () => {
+      setRoute(parseHash())
+      window.scrollTo(0, 0)
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -28,45 +34,38 @@ export default function App() {
     ensureSession().then(setUser).catch((e) => setError(e.message))
   }, [])
 
+  let body
   if (!configured) {
-    return (
-      <Shell>
-        <div className="card">
-          <h2>Falta configurar Supabase</h2>
-          <p>Completa <code>VITE_SUPABASE_URL</code> en el archivo <code>.env</code> y reinicia el servidor.</p>
-        </div>
-      </Shell>
-    )
-  }
-  if (error) {
-    return (
-      <Shell>
-        <div className="card">
-          <h2>No se pudo iniciar tu perfil</h2>
-          <p className="error">{error}</p>
-          <p>Revisa que «Allow anonymous sign-ins» esté activado en Supabase.</p>
-        </div>
-      </Shell>
-    )
-  }
-  if (!user) return <Shell><p className="muted center">Cargando…</p></Shell>
+    body = <Notice title="Falta configurar Supabase">Completa <code>VITE_SUPABASE_URL</code> en el archivo <code>.env</code> y reinicia el servidor.</Notice>
+  } else if (error) {
+    body = <Notice title="No se pudo iniciar tu perfil">{error}. Revisa que «Allow anonymous sign-ins» esté activado en Supabase.</Notice>
+  } else if (!user) {
+    body = <p className="center muted loading"><Loader2 className="spin" /> Cargando…</p>
+  } else if (route.page === 'home') body = <Home />
+  else if (route.page === 'new') body = <NewGame />
+  else body = <Game key={route.id} id={route.id} user={user} />
 
   return (
-    <Shell>
-      {route.page === 'home' && <Home user={user} />}
-      {route.page === 'new' && <NewGame />}
-      {route.page === 'game' && <Game key={route.id} id={route.id} user={user} />}
-    </Shell>
+    <ConfirmProvider>
+      <div className="app">
+        <header>
+          <a href="#/" className="logo">
+            <span className="logo-mark"><Gift size={20} /></span> Amigo Secreto
+          </a>
+        </header>
+        <main>{body}</main>
+      </div>
+      <Toaster position="top-center" richColors closeButton />
+    </ConfirmProvider>
   )
 }
 
-function Shell({ children }) {
+function Notice({ title, children }) {
   return (
-    <div className="app">
-      <header>
-        <a href="#/" className="logo">🎁 Amigo Secreto</a>
-      </header>
-      <main>{children}</main>
+    <div className="card notice">
+      <TriangleAlert size={28} />
+      <h2>{title}</h2>
+      <p className="muted">{children}</p>
     </div>
   )
 }

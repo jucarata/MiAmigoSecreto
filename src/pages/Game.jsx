@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
+import { toast } from 'sonner'
+import confetti from 'canvas-confetti'
+import { Copy, Check, Dices, Plus, X, Link2, Users, Clock, RefreshCw, UserCheck, UserRound, Loader2, SearchX, ArrowLeft } from 'lucide-react'
 import { supabase } from '../supabase.js'
+import { useConfirm } from '../components/Confirm.jsx'
 import FlipCard from '../components/FlipCard.jsx'
-import Stepper from '../components/Stepper.jsx'
+import Avatar from '../components/Avatar.jsx'
 
 export default function Game({ id, user }) {
+  const confirm = useConfirm()
   const [game, setGame] = useState(null)
   const [people, setPeople] = useState([])
   const [secret, setSecret] = useState(null)
   const [state, setState] = useState('loading') // loading | ready | missing
-  const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [newName, setNewName] = useState('')
   const [copied, setCopied] = useState(false)
@@ -29,137 +34,155 @@ export default function Game({ id, user }) {
   useEffect(() => {
     // Abrir el link = quedar unido al juego.
     supabase.rpc('join_game', { p_game: id }).then(({ data, error }) => {
-      if (error) setError(error.message)
-      else if (!data) setState('missing')
+      if (error) {
+        toast.error(error.message)
+        setState('missing')
+      } else if (!data) setState('missing')
       else load()
     })
   }, [id, load])
 
-  async function run(fn) {
+  async function run(fn, okMsg) {
     setBusy(true)
-    setError('')
     const { error } = await fn()
-    if (error) setError(error.message)
+    if (error) toast.error(error.message)
+    else if (okMsg) toast.success(okMsg)
     await load()
     setBusy(false)
+    return !error
   }
 
-  if (state === 'loading') return <p className="muted center">Cargando…</p>
-  if (state === 'missing') return <div className="card"><h2>Juego no encontrado</h2><p>Revisa que el link esté completo.</p></div>
+  if (state === 'loading') return <p className="center muted loading"><Loader2 className="spin" /> Cargando…</p>
+  if (state === 'missing') {
+    return (
+      <div className="card notice">
+        <SearchX size={32} />
+        <h2>Juego no encontrado</h2>
+        <p className="muted">Revisa que el link esté completo.</p>
+        <a href="#/" className="btn">Ir al inicio</a>
+      </div>
+    )
+  }
 
   const me = people.find((p) => p.user_id === user.id)
   const isCreator = game.creator_id === user.id
   const link = `${window.location.origin}${window.location.pathname}#/g/${id}`
 
-  async function copy() {
-    await navigator.clipboard.writeText(link)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1800)
-  }
-
-  // Paso 1: vista aparte, hay que elegir quién eres antes de ver el juego.
+  /* ─────────── Vista 1: elegir quién eres ─────────── */
   if (!me) {
     return (
       <>
-        <Stepper step={1} />
-        <h2>{game.name}</h2>
-        {error && <p className="error">{error}</p>}
-        <div className="card">
-          <h3>¿Quién eres?</h3>
-          <p className="muted">Elige tu nombre en la lista. Solo puedes hacerlo una vez.</p>
-          <ul className="list">
-            {people.map((p) => (
-              <li key={p.id}>
-                <button
-                  className="row btn-row"
-                  disabled={busy || p.user_id}
-                  onClick={() => {
-                    if (window.confirm(`¿Confirmas que eres ${p.name}? No podrás cambiarlo.`))
-                      run(() => supabase.rpc('claim_participant', { p_participant: p.id }))
-                  }}
-                >
-                  <span>{p.name}</span>
-                  {p.user_id && <span className="tag">Ya elegido</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
+        <div className="hero">
+          <span className="hero-icon"><UserRound size={28} /></span>
+          <h2 className="flush">{game.name}</h2>
+          <p className="muted">¿Quién eres? Elige tu nombre. Solo puedes hacerlo una vez.</p>
         </div>
+        <ul className="list">
+          {people.map((p, i) => (
+            <motion.li key={p.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
+              <button
+                className="card pick"
+                disabled={busy || Boolean(p.user_id)}
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: `¿Eres ${p.name}?`,
+                    text: 'Una vez confirmado no podrás cambiarlo.',
+                    okLabel: 'Sí, soy yo',
+                  })
+                  if (ok) run(() => supabase.rpc('claim_participant', { p_participant: p.id }))
+                }}
+              >
+                <Avatar name={p.name} />
+                <span className="grow left">{p.name}</span>
+                {p.user_id ? <span className="tag">Ya elegido</span> : <UserCheck size={18} className="muted" />}
+              </button>
+            </motion.li>
+          ))}
+        </ul>
       </>
     )
   }
 
+  /* ─────────── Vista 2: el juego ─────────── */
+  async function copy() {
+    await navigator.clipboard.writeText(link)
+    setCopied(true)
+    toast.success('Link copiado')
+    setTimeout(() => setCopied(false), 1800)
+  }
+
+  async function draw() {
+    const ok = await confirm({
+      title: '¿Hacer el sorteo ahora?',
+      text: 'No se podrá repetir ni cambiar la lista de participantes después.',
+      okLabel: 'Sortear',
+    })
+    if (!ok) return
+    const done = await run(() => supabase.rpc('draw_game', { p_game: id }), '¡Sorteo hecho!')
+    if (done) confetti({ particleCount: 140, spread: 90, origin: { y: 0.6 } })
+  }
+
   return (
     <>
-      <Stepper step={2} />
-      <h2>{game.name}</h2>
-      {error && <p className="error">{error}</p>}
+      <a href="#/" className="back"><ArrowLeft size={16} /> Mis juegos</a>
+      <div className="hero">
+        <Avatar name={me.name} size={52} />
+        <h2 className="flush">{game.name}</h2>
+        <p className="muted">Hola, <strong>{me.name}</strong></p>
+      </div>
 
-      {/* 2. Tarjeta del amigo secreto */}
-      {game.drawn && (
-        <div className="center">
-          <p className="muted">Hola, {me.name}</p>
-          {secret ? <FlipCard secret={secret} /> : <p className="muted">No se encontró tu asignación.</p>}
+      {game.drawn ? (
+        secret ? <FlipCard secret={secret} /> : <p className="muted center">No se encontró tu asignación.</p>
+      ) : (
+        <div className="card waiting">
+          <Clock size={30} strokeWidth={1.6} />
+          <p><strong>El sorteo aún no se ha hecho</strong></p>
+          <p className="muted">Cuando el creador lo haga, aquí aparecerá tu tarjeta.</p>
+          <button className="btn ghost" onClick={load}><RefreshCw size={16} /> Actualizar</button>
         </div>
       )}
-      {!game.drawn && (
-        <div className="card center">
-          <p>Hola, <strong>{me.name}</strong>.</p>
-          <p className="muted">El sorteo aún no se ha hecho. Cuando el creador lo haga, aquí aparecerá tu tarjeta.</p>
-          <button className="btn ghost" onClick={load}>Actualizar</button>
-        </div>
-      )}
 
-      {/* 3. Invitar */}
       <div className="card">
-        <h3>Invitar</h3>
+        <h3><Link2 size={18} /> Invitar</h3>
         <p className="muted">Comparte este link; quien lo abra queda en el juego.</p>
         <div className="inline">
           <input readOnly value={link} onFocus={(e) => e.target.select()} />
-          <button className="btn" onClick={copy}>{copied ? '¡Copiado!' : 'Copiar'}</button>
+          <button className="btn" onClick={copy}>{copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copiado' : 'Copiar'}</button>
         </div>
       </div>
 
-      {/* 4. Participantes */}
       <div className="card">
-        <h3>Participantes ({people.length})</h3>
+        <h3><Users size={18} /> Participantes <span className="count">{people.length}</span></h3>
         <ul className="list">
           {people.map((p) => (
-            <li key={p.id} className="row">
-              <span>{p.name}{p.user_id === user.id ? ' (tú)' : ''}</span>
-              <span className="inline">
-                <span className={`tag ${p.user_id ? 'ok' : ''}`}>{p.user_id ? 'Unido' : 'Sin unirse'}</span>
-                {isCreator && !game.drawn && (
-                  <button className="btn ghost small" disabled={busy || people.length <= 2}
-                    onClick={() => run(() => supabase.rpc('remove_participant', { p_participant: p.id }))}>✕</button>
-                )}
-              </span>
+            <li key={p.id} className="person">
+              <Avatar name={p.name} size={34} />
+              <span className="grow">{p.name}{p.user_id === user.id ? ' (tú)' : ''}</span>
+              <span className={`tag ${p.user_id ? 'ok' : ''}`}>{p.user_id ? <><Check size={12} /> Unido</> : 'Sin unirse'}</span>
+              {isCreator && !game.drawn && (
+                <button className="icon-btn" disabled={busy || people.length <= 2} aria-label={`Quitar a ${p.name}`}
+                  onClick={() => run(() => supabase.rpc('remove_participant', { p_participant: p.id }))}>
+                  <X size={16} />
+                </button>
+              )}
             </li>
           ))}
         </ul>
         {isCreator && !game.drawn && (
-          <form className="inline" onSubmit={(e) => {
+          <form className="inline" onSubmit={async (e) => {
             e.preventDefault()
             if (!newName.trim()) return
-            run(() => supabase.rpc('add_participant', { p_game: id, p_name: newName })).then(() => setNewName(''))
+            if (await run(() => supabase.rpc('add_participant', { p_game: id, p_name: newName }))) setNewName('')
           }}>
             <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Agregar participante" maxLength={60} />
-            <button className="btn" disabled={busy}>Agregar</button>
+            <button className="btn" disabled={busy || !newName.trim()}><Plus size={16} /> Agregar</button>
           </form>
         )}
       </div>
 
-      {/* 5. Sortear (solo creador) */}
       {isCreator && !game.drawn && (
-        <button
-          className="btn primary block"
-          disabled={busy || people.length < 2}
-          onClick={() => {
-            if (window.confirm('¿Hacer el sorteo ahora? No se puede repetir ni cambiar la lista después.'))
-              run(() => supabase.rpc('draw_game', { p_game: id }))
-          }}
-        >
-          🎲 Sortear amigos secretos
+        <button className="btn primary block" disabled={busy || people.length < 2} onClick={draw}>
+          <Dices size={20} /> Sortear amigos secretos
         </button>
       )}
     </>
