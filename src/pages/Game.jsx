@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../supabase.js'
 import FlipCard from '../components/FlipCard.jsx'
+import Stepper from '../components/Stepper.jsx'
 
 export default function Game({ id, user }) {
   const [game, setGame] = useState(null)
@@ -56,16 +57,16 @@ export default function Game({ id, user }) {
     setTimeout(() => setCopied(false), 1800)
   }
 
-  return (
-    <>
-      <h2>{game.name}</h2>
-      {error && <p className="error">{error}</p>}
-
-      {/* 1. Elegir quién soy */}
-      {!me && (
+  // Paso 1: vista aparte, hay que elegir quién eres antes de ver el juego.
+  if (!me) {
+    return (
+      <>
+        <Stepper step={1} />
+        <h2>{game.name}</h2>
+        {error && <p className="error">{error}</p>}
         <div className="card">
           <h3>¿Quién eres?</h3>
-          <p className="muted">Elige tu nombre. Solo puedes hacerlo una vez.</p>
+          <p className="muted">Elige tu nombre en la lista. Solo puedes hacerlo una vez.</p>
           <ul className="list">
             {people.map((p) => (
               <li key={p.id}>
@@ -84,16 +85,24 @@ export default function Game({ id, user }) {
             ))}
           </ul>
         </div>
-      )}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <Stepper step={2} />
+      <h2>{game.name}</h2>
+      {error && <p className="error">{error}</p>}
 
       {/* 2. Tarjeta del amigo secreto */}
-      {me && game.drawn && (
+      {game.drawn && (
         <div className="center">
           <p className="muted">Hola, {me.name}</p>
           {secret ? <FlipCard secret={secret} /> : <p className="muted">No se encontró tu asignación.</p>}
         </div>
       )}
-      {me && !game.drawn && (
+      {!game.drawn && (
         <div className="card center">
           <p>Hola, <strong>{me.name}</strong>.</p>
           <p className="muted">El sorteo aún no se ha hecho. Cuando el creador lo haga, aquí aparecerá tu tarjeta.</p>

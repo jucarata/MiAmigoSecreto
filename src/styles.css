@@ -36,3 +36,12 @@ code { background: #f1ecf3; padding: 1px 6px; border-radius: 6px; }
 .back { background: linear-gradient(135deg, #1c1033, #3b2a6d); transform: rotateY(180deg); }
 .back strong { font-size: 2rem; word-break: break-word; text-align: center; }
 .face small { opacity: .8; font-weight: 400; letter-spacing: 0; }
+
+/* Pasos */
+.stepper { list-style: none; display: flex; gap: 8px; padding: 0; margin: 4px 0 8px; }
+.stepper li { flex: 1; display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 3px solid var(--line); color: var(--muted); font-size: .85rem; }
+.stepper li.active { border-color: var(--accent); color: var(--ink); font-weight: 700; }
+.stepper li.done { border-color: var(--ok); color: var(--ok); }
+.stepper .dot { width: 24px; height: 24px; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-size: .8rem; flex: none; }
+.stepper li.active .dot { background: var(--accent); color: #fff; }
+.stepper li.done .dot { background: var(--ok); color: #fff; }
