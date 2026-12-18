@@ -31,7 +31,7 @@ export default function NewGame() {
 
   return (
     <>
-      <a href="#/" className="back"><ArrowLeft size={16} /> Volver</a>
+      <a href="#/" className="back-link"><ArrowLeft size={16} /> Volver</a>
       <form onSubmit={submit} className="card">
         <h2 className="flush">Nuevo juego</h2>
 

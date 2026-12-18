@@ -122,7 +122,7 @@ export default function Game({ id, user }) {
 
   return (
     <>
-      <a href="#/" className="back"><ArrowLeft size={16} /> Mis juegos</a>
+      <a href="#/" className="back-link"><ArrowLeft size={16} /> Mis juegos</a>
       <div className="hero">
         <Avatar name={me.name} size={52} />
         <h2 className="flush">{game.name}</h2>
