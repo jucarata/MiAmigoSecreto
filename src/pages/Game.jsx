@@ -75,7 +75,7 @@ export default function Game({ id, user }) {
         <div className="hero">
           <span className="hero-icon"><UserRound size={28} /></span>
           <h2 className="flush">{game.name}</h2>
-          <p className="muted">¿Quién eres? Elige tu nombre. Solo puedes hacerlo una vez.</p>
+          <p className="muted">¿Quién eres?</p>
         </div>
         <ul className="list">
           {people.map((p, i) => (
